@@ -252,6 +252,175 @@ function mon_module_preprocess_node(array &$variables): void {
 
 ---
 
+## Template : Migration
+
+```markdown
+---
+type: migration
+migration_id: import_articles
+source_plugin: csv
+destination_plugin: entity:node
+bundle: article
+langcode: fr
+status: complete
+last_run: 2026-05-15
+items_imported: 1250
+items_failed: 3
+tags: [migration]
+created: 2026-05-15
+---
+
+# Migration : Import Articles
+
+> [!info] Identifiants
+> **ID :** `import_articles` | **Status :** `complete`
+
+## Source
+- Plugin : `csv`
+- Fichier : `data/articles.csv`
+- Champs source : `id`, `titre`, `corps`, `created`
+
+## Processus
+| Source | Destination | Plugin process |
+|--------|-------------|----------------|
+| `titre` | `title` | direct |
+| `corps` | `body/value` | direct |
+| `categorie_id` | `field_categorie/target_id` | `migration_lookup` → [[Migration Import Categories]] |
+| `image_id` | `field_image/target_id` | `migration_lookup` → [[Migration Import Images]] |
+
+## Destination
+- Entité : [[Content Type Article]]
+- Bundle : `article`
+- Langcode : `fr`
+
+## Dépendances
+> Ces migrations doivent tourner **avant** celle-ci :
+- [[Migration Import Categories]] (`required`)
+- [[Migration Import Images]] (`required`)
+
+## Commandes
+```bash
+docker compose exec php drush migrate:import import_articles
+docker compose exec php drush migrate:status import_articles
+docker compose exec php drush migrate:rollback import_articles
+```
+
+## Notes
+> Zone libre : problèmes connus, mapping spécial, performances...
+```
+
+---
+
+## Template : Workflow (Content Moderation)
+
+```markdown
+---
+type: workflow
+workflow_id: editorial
+entity_types: [node]
+bundles: [article, page]
+states: [draft, needs_review, published, archived]
+tags: [workflow]
+created: 2026-05-15
+---
+
+# Workflow : Editorial
+
+> [!info] Identifiants
+> **Machine name :** `editorial` | **Module :** `content_moderation`
+
+## États
+| État | Label | Par défaut | Publié |
+|------|-------|-----------|--------|
+| `draft` | Brouillon | ✅ | ❌ |
+| `needs_review` | En révision | ❌ | ❌ |
+| `published` | Publié | ❌ | ✅ |
+| `archived` | Archivé | ❌ | ❌ |
+
+## Transitions
+| De | Vers | Label | Permission |
+|----|------|-------|-----------|
+| `draft` | `needs_review` | Soumettre | `use editorial transition submit_for_review` |
+| `needs_review` | `published` | Publier | `use editorial transition publish` |
+| `needs_review` | `draft` | Renvoyer en brouillon | `use editorial transition back_to_draft` |
+| `published` | `archived` | Archiver | `use editorial transition archive` |
+
+## Content Types concernés
+> Entités soumises à ce workflow :
+- [[Content Type Article]]
+- [[Content Type Page]]
+
+## Rôles et permissions
+| Rôle | Transitions autorisées |
+|------|----------------------|
+| `editor` | submit_for_review |
+| `reviewer` | publish, back_to_draft |
+| `administrator` | toutes |
+
+## Hooks liés
+- [[hook_content_moderation_state_transition]] (si logique custom sur transition)
+```
+
+---
+
+## Template : SDC Component
+
+```markdown
+---
+type: sdc_component
+component_id: mon_theme:card
+theme: mon_theme
+directory: components/card/
+props: [title, body, image_url, variant]
+slots: [footer]
+tags: [sdc, component]
+created: 2026-05-15
+---
+
+# SDC : Card
+
+> [!info] Identifiants
+> **ID :** `mon_theme:card` | **Répertoire :** `components/card/`
+
+## Props
+| Prop | Type | Requis | Description |
+|------|------|--------|-------------|
+| `title` | `string` | ✅ | Titre de la carte |
+| `body` | `string` | ❌ | Description ou résumé |
+| `image_url` | `string` | ❌ | URL de l'image |
+| `variant` | `string` (enum) | ❌ | `default` / `featured` / `compact` |
+
+## Slots
+| Slot | Description |
+|------|-------------|
+| `footer` | Contenu optionnel du pied de carte (liens, boutons) |
+
+## Usage Twig
+```twig
+{% raw %}
+{% include 'mon_theme:card' with {
+  title: node.title.value,
+  body: content.body,
+  image_url: file_url(node.field_image.entity.fileUri),
+  variant: 'featured',
+} %}
+{% endraw %}
+```
+
+## Utilisé par
+> Content Types et templates qui embedent ce composant :
+- [[Content Type Article]] (mode teaser)
+- [[Content Type Page]] (section cards)
+
+## Template associé
+- [[tpl-node--article--teaser]]
+
+## Notes
+> Accessibilité : le slot `footer` doit contenir un lien avec aria-label si l'image est décorative.
+```
+
+---
+
 ## Template : View
 
 ```markdown

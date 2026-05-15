@@ -42,27 +42,42 @@ SORT label ASC
 
 ### 4. Paragraphs SANS template Twig associé
 
-Détecte les Paragraphs qui n'ont pas de note de template Twig correspondante dans `Theme/Templates/`.
+Détecte les Paragraphs qui n'ont pas de note `type: twig_template` avec un backlink (lien entrant) vers ce paragraph.
 
-```dataview
-TABLE bundle as "Machine name", label as "Label"
-FROM "Entities/Paragraphs"
-WHERE type = "paragraph"
-  AND !contains(map(file.outlinks, (x) => x.path), "Theme/Templates/paragraph--" + bundle + ".html.twig")
-SORT label ASC
+> **Logique correcte :** on cherche dans les notes de type `twig_template` si l'une d'elles référence (via outlink) la note du paragraph — pas si la note du paragraph a un outlink vers un template.
+
+```dataviewjs
+// Paragraphs sans template Twig associé
+// Un template Twig "couvre" un paragraph si sa note contient un wikilink vers ce paragraph
+dv.table(
+  ["Paragraph", "Bundle", "Nb champs"],
+  dv.pages('#paragraph')
+    .where(p =>
+      !dv.pages('#twig_template')
+        .some(t => t.file.outlinks.some(l => l.path === p.file.path))
+    )
+    .map(p => [p.file.link, p.bundle, p.fields?.length ?? 0])
+)
 ```
 
 > [!warning] Ces Paragraphs utilisent le template générique `paragraph.html.twig`
 > Ils peuvent manquer de personnalisation visuelle.
 
+> **Pourquoi cette approche ?** Les outlinks d'un paragraph pointent vers ses dépendances (champs, entités parentes), pas vers ses templates. La relation de couverture va dans l'autre sens : c'est la note de template qui référence le paragraph qu'elle implémente.
+
 ### 5. Content Types SANS template Twig de base
 
-```dataview
-TABLE bundle as "Machine name", label as "Label"
-FROM "Entities/ContentTypes"
-WHERE type = "content_type"
-  AND !contains(map(file.outlinks, (x) => x.path), "Theme/Templates/node--" + bundle + ".html.twig")
-SORT label ASC
+```dataviewjs
+// Content Types sans template Twig associé
+dv.table(
+  ["Content Type", "Bundle", "Nb connexions"],
+  dv.pages('#content_type')
+    .where(ct =>
+      !dv.pages('#twig_template')
+        .some(t => t.file.outlinks.some(l => l.path === ct.file.path))
+    )
+    .map(ct => [ct.file.link, ct.bundle, ct.file.outlinks.length])
+)
 ```
 
 ### 6. Champs définis mais non liés à aucune entité (orphelins)
@@ -291,3 +306,117 @@ dv.table(
   missingTemplates.map(e => [e.file.link, e.type, e.created])
 );
 ```
+
+---
+
+## Requêtes de Santé du Vault
+
+### 21. Paragraphs sans template Twig associé (version correcte)
+
+La requête vérifie si une note `#twig_template` contient un **backlink** vers le paragraph — c'est la relation sémantique correcte.
+
+```dataviewjs
+// Paragraphs sans template Twig associé
+dv.table(["Paragraph", "Bundle", "Champs"],
+  dv.pages('#paragraph')
+    .where(p => !dv.pages('#twig_template')
+      .some(t => t.file.outlinks.some(l => l.path === p.file.path)))
+    .map(p => [p.file.link, p.bundle, p.fields?.length ?? 0])
+)
+```
+
+### 22. Migrations non documentées dans le vault
+
+Migrations déclarées dans la config Drupal (notes de type `migration`) mais sans note de documentation dans le vault.
+
+```dataviewjs
+// Migrations sans documentation associée
+dv.table(
+  ["Migration ID", "Source", "Destination", "Tags"],
+  dv.pages('#migration')
+    .where(m => !m.documented || m.documented === false)
+    .map(m => [m.file.link, m.source_plugin ?? "—", m.destination_plugin ?? "—", m.tags ?? ""])
+)
+```
+
+### 23. Notes de type twig_template sans entity/bundle référencé
+
+Templates Twig documentés mais qui ne référencent aucune entité Drupal (ni content type ni paragraph).
+
+```dataviewjs
+// Templates Twig "orphelins" — sans lien vers une entité
+dv.table(
+  ["Template", "entity_type", "bundle"],
+  dv.pages('#twig_template')
+    .where(t => {
+      const linksToEntities = t.file.outlinks.some(l =>
+        l.path.includes("Entities/") || l.path.includes("Paragraphs/")
+      );
+      return !linksToEntities;
+    })
+    .map(t => [t.file.link, t.entity_type ?? "—", t.bundle ?? "—"])
+)
+```
+
+### 24. Résumé santé du vault
+
+```dataviewjs
+// Dashboard de santé global
+const paragraphs = dv.pages('#paragraph');
+const templates  = dv.pages('#twig_template');
+const migrations = dv.pages('#migration');
+const fields     = dv.pages('#field_storage');
+
+const paragraphsWithTemplate = paragraphs.filter(p =>
+  templates.some(t => t.file.outlinks.some(l => l.path === p.file.path))
+);
+const orphanFields = fields.filter(f => f.file.inlinks.length === 0);
+
+dv.header(3, "Santé du vault");
+dv.paragraph(`
+| Métrique | Valeur |
+|----------|--------|
+| Paragraphs couverts par un template | **${paragraphsWithTemplate.length}** / ${paragraphs.length} |
+| Champs orphelins (non référencés) | **${orphanFields.length}** |
+| Migrations documentées | **${migrations.length}** |
+| Templates Twig documentés | **${templates.length}** |
+`);
+```
+
+---
+
+## Notes de Migration — Frontmatter standard
+
+Utiliser ce frontmatter pour documenter les migrations Drupal dans le vault :
+
+```yaml
+---
+type: migration
+migration_id: mon_module_articles
+source_plugin: d7_node:article
+destination_plugin: entity:node
+bundle: article
+tags:
+  - migration
+  - content
+status: active      # active | deprecated | draft
+documented: true
+dependencies:
+  - mon_module_users
+created: 2025-01-15
+updated: 2025-03-10
+---
+```
+
+**Champs requis :**
+
+| Champ | Description | Exemple |
+|-------|-------------|---------|
+| `type` | Toujours `migration` | `migration` |
+| `migration_id` | ID machine de la migration | `mon_module_articles` |
+| `source_plugin` | Plugin source Drupal | `d7_node:article` |
+| `destination_plugin` | Plugin destination | `entity:node` |
+| `bundle` | Bundle cible | `article` |
+| `status` | État de la migration | `active` |
+| `documented` | Booléen — permet les requêtes de santé | `true` |
+| `dependencies` | Migrations qui doivent tourner avant | `[mon_module_users]` |

@@ -593,10 +593,10 @@ grep 'config_sync_directory' web/sites/default/settings.php
 # → $settings['config_sync_directory'] = '../config/sync';     (standard)
 # → $settings['config_sync_directory'] = '../config/default/sync';  (ex: CCI Le Mans)
 
-# Extraction complète — adapter le chemin config au projet réel
+# Extraction complète — adapter le chemin config au projet
 python3 drupal_to_obsidian.py \
-  --config /home/thomasroger/Projets/Drupal/cci-le-mans/config/default/sync \
-  --vault ~/Obsidian/CCI-Le-Mans
+  --config /chemin/vers/projet/config/default/sync \
+  --vault ~/Obsidian/Mon-Projet
 
 # Projet standard (config/sync direct)
 python3 drupal_to_obsidian.py \

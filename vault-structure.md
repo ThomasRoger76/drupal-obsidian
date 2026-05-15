@@ -203,3 +203,77 @@ Voir [[Templates manquants]]
 > **Convention templates Twig :** préfixe `tpl-` + tirets (pas d'underscores ni de `.html.twig` dans le nom).  
 > `node--article.html.twig` → note `tpl-node--article.md` → wikilink `[[tpl-node--article]]`  
 > Raison : les doubles extensions (`.html.twig.md`) causent des problèmes dans certains OS et éditeurs.
+
+---
+
+## Workflow Git pour le Vault en Équipe
+
+### `.gitignore` pour un vault Obsidian versionné
+
+```gitignore
+# .gitignore du vault Obsidian
+# Ignorer l'état de l'UI (onglets ouverts, position scroll)
+.obsidian/workspace.json
+# Ignorer la position des nœuds dans le graph (change à chaque session)
+.obsidian/graph.json
+# Ignorer les plugins installés localement (chaque dev les installe lui-même)
+.obsidian/plugins/
+
+# GARDER dans git :
+# .obsidian/app.json              → préférences éditeur partagées
+# .obsidian/community-plugins.json → liste des plugins requis (pas leurs fichiers)
+# .obsidian/core-plugins.json     → plugins core activés
+# .obsidian/hotkeys.json          → raccourcis clavier d'équipe (optionnel)
+```
+
+### Convention de commit pour les mises à jour de vault
+
+```bash
+# Format recommandé pour les commits du vault
+git add docs/architecture/
+git commit -m "docs: update vault — add Content Type X, update Field Y"
+
+# Ignorer les conflits sur workspace.json en favorisant toujours la version locale
+git config merge.ours.driver true
+echo '.obsidian/workspace.json merge=ours' >> .gitattributes
+```
+
+### Mise à jour automatique du vault via CI/CD
+
+```yaml
+# .gitlab-ci.yml — job de mise à jour du vault après deploy
+update-vault:
+  stage: post-deploy
+  image: python:3.11-slim
+  script:
+    - pip install pyyaml
+    - python3 scripts/drupal_to_obsidian.py
+        --config config/sync
+        --vault docs/architecture
+        --types content_type,paragraph,view,migration,workflow,sdc_component
+    - git config user.email "ci@monprojet.com"
+    - git config user.name "CI Bot"
+    - git add docs/architecture/
+    - git diff --cached --quiet || git commit -m "docs: update architecture vault [skip ci]"
+    - git push
+  rules:
+    # Déclencher uniquement quand des fichiers config YAML changent
+    - changes:
+        - "config/**/*.yml"
+  only:
+    - main
+```
+
+> **Astuce :** le `[skip ci]` dans le message de commit empêche une boucle CI infinie quand le bot pousse le vault mis à jour.
+
+### Résoudre les conflits de merge dans le vault
+
+```bash
+# Conflits fréquents sur les notes auto-générées : accepter toujours la version CI
+git checkout --theirs docs/architecture/Entities/
+git add docs/architecture/Entities/
+
+# Pour les notes manuelles (templates, dashboard) : résoudre manuellement
+git checkout --ours docs/architecture/Dashboard/
+git add docs/architecture/Dashboard/
+```
