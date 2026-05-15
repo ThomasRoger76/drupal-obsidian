@@ -23,36 +23,84 @@ HTML Knowledge Graph interactif + Rapport d'audit
 
 ## Quick Decision Table
 
+### Extraction — Script Python
+
 | Besoin | Outil | Référence |
 |--------|-------|-----------|
-| Extraire les Content Types en notes | Script Python → `type: content_type` | [extraction.md](extraction.md) |
-| Extraire les Paragraphs en notes | Script Python → `type: paragraph` | [extraction.md](extraction.md) |
-| Extraire les Fields (storage + instances) | Script Python → `type: field_storage/field_instance` | [extraction.md](extraction.md) |
-| Extraire les Views en notes | Script Python → `type: view` | [extraction.md](extraction.md) |
-| Extraire les Workflows (Content Moderation) | Script Python → `type: workflow` | [extraction.md](extraction.md) |
-| Extraire les Migrations en notes | Script Python → `type: migration` | [extraction.md](extraction.md) |
-| Extraire les SDC Components en notes | Script Python → `type: sdc_component` | [extraction.md](extraction.md) |
-| Extraire les Drupal Recipes | Script Python → `type: recipe` | [extraction.md](extraction.md) |
-| Organiser les dossiers du vault | Architecture vault | [vault-structure.md](vault-structure.md) |
+| Extraire les Content Types → notes Obsidian | Script Python → `type: content_type` | [extraction.md](extraction.md) |
+| Extraire les Paragraphs → notes | Script Python → `type: paragraph` | [extraction.md](extraction.md) |
+| Extraire les Fields (storage + instances) → notes | Script Python → `type: field_storage/field_instance` | [extraction.md](extraction.md) |
+| Extraire les Views → notes | Script Python → `type: view` | [extraction.md](extraction.md) |
+| Extraire les Workflows (Content Moderation) → notes | Script Python → `type: workflow` | [extraction.md](extraction.md) |
+| Extraire les Migrations → notes | Script Python → `type: migration` | [extraction.md](extraction.md) |
+| Extraire les SDC Components → notes | Script Python → `type: sdc_component` | [extraction.md](extraction.md) |
+| Extraire les Drupal Recipes → notes | Script Python → `type: recipe` | [extraction.md](extraction.md) |
+| Extraire les Menus et liens de menu | Script Python → `type: menu` | [extraction.md](extraction.md) |
+| Extraire les Rôles et permissions | Script Python → `type: role` | [extraction.md](extraction.md) |
+| Extraire les Media Types | Script Python → `type: media_type` | [extraction.md](extraction.md) |
+| Extraire les Entity View Displays | Script Python → `type: view_display` | [extraction.md](extraction.md) |
+| Extraire les Taxonomies | Script Python → `type: taxonomy` | [extraction.md](extraction.md) |
+| Détecter automatiquement le type d'entité depuis le nom de fichier | `detect_entity_type(filename, content)` | [extraction.md](extraction.md) |
+| Gérer les YAML malformés sans crasher | `safe_load_yaml()` avec try/except | [extraction.md](extraction.md) |
+| Extraction parallèle sur 1000+ fichiers YAML | `ThreadPoolExecutor` + `extract_all_parallel()` | [extraction.md](extraction.md) |
+| Extraire les champs d'un Content Type depuis config/sync | `extract_fields_from_yaml()` | [extraction.md](extraction.md) |
+
+### Structure du Vault
+
+| Besoin | Outil | Référence |
+|--------|-------|-----------|
+| Organiser les dossiers du vault | Architecture standard vault | [vault-structure.md](vault-structure.md) |
+| Workflow Git pour vault en équipe | `.gitignore` + merge conflicts | [vault-structure.md](vault-structure.md) |
+| Mettre à jour le vault en CI/CD | Script Python + `.gitlab-ci.yml` | [vault-structure.md](vault-structure.md) |
+| Comparer architecture avant/après sprint | `git diff` sur les notes | [vault-structure.md](vault-structure.md) |
+| Intégrer les notes Obsidian dans GitLab Wiki | Script Python → export Markdown GitLab | [vault-structure.md](vault-structure.md) |
+
+### Templates de Notes
+
+| Besoin | Outil | Référence |
+|--------|-------|-----------|
 | Template note Content Type | Frontmatter + champs + wikilinks | [note-templates.md](note-templates.md) |
-| Template note Paragraph | Frontmatter + champs utilisés dans | [note-templates.md](note-templates.md) |
-| Template note Migration | Frontmatter + source/destination | [note-templates.md](note-templates.md) |
-| Template note Workflow | États, transitions, entités concernées | [note-templates.md](note-templates.md) |
-| Template note SDC Component | Props, slots, content types | [note-templates.md](note-templates.md) |
-| Template note pour un champ réutilisable | Frontmatter + backlinks | [note-templates.md](note-templates.md) |
-| Template note pour un template Twig | Frontmatter + mapping config | [note-templates.md](note-templates.md) |
+| Template note Paragraph | Frontmatter + champs + bundles parents | [note-templates.md](note-templates.md) |
+| Template note Migration | Source / Destination / Dépendances | [note-templates.md](note-templates.md) |
+| Template note Workflow | États, transitions, permissions | [note-templates.md](note-templates.md) |
+| Template note SDC Component | Props, slots, exemple Twig | [note-templates.md](note-templates.md) |
+| Template note Recipe | Config actions, modules installés | [note-templates.md](note-templates.md) |
+| Template note champ réutilisable | Frontmatter + backlinks | [note-templates.md](note-templates.md) |
+| Template note template Twig | Frontmatter + mapping config | [note-templates.md](note-templates.md) |
+
+### Wikilinks et Cartographie
+
+| Besoin | Outil | Référence |
+|--------|-------|-----------|
 | Lier entités ↔ champs ↔ templates | Wikilinks bidirectionnels | [wikilinks-mapping.md](wikilinks-mapping.md) |
-| Paragraphs sans template Twig | Dataview → `#paragraph` sans backlink template | [dataview-queries.md](dataview-queries.md) |
+| Mapper les routes vers les Content Types | `type: route` + wikilinks | [wikilinks-mapping.md](wikilinks-mapping.md) |
+| Documenter les services custom | `type: service` dans le vault | [wikilinks-mapping.md](wikilinks-mapping.md) |
+| Mapper les hooks d'un module | `type: hook` + outlinks vers CT | [wikilinks-mapping.md](wikilinks-mapping.md) |
+
+### Dataview — Audit et Requêtes
+
+| Besoin | Outil | Référence |
+|--------|-------|-----------|
+| Paragraphs sans template Twig | Dataview JS → backlinks manquants | [dataview-queries.md](dataview-queries.md) |
 | Champs critiques (utilisés partout) | Dataview → backlinks count | [dataview-queries.md](dataview-queries.md) |
+| Modules sans tests | Dataview → modules sans note `#test` | [dataview-queries.md](dataview-queries.md) |
+| Templates orphelins | Dataview → `#twig_template` sans outlink CT | [dataview-queries.md](dataview-queries.md) |
 | Migrations non documentées | Dataview → `#migration` sans description | [dataview-queries.md](dataview-queries.md) |
-| Coverage de tests par module | Dataview → modules sans `#test` lié | [dataview-queries.md](dataview-queries.md) |
-| Templates orphelins (plus de Content Type) | Dataview → `#twig_template` sans outlink | [dataview-queries.md](dataview-queries.md) |
-| Dashboard santé du vault | Dataview → comptages par type | [dataview-queries.md](dataview-queries.md) |
+| Coverage tests par module | Dataview → comptage `#test` par module | [dataview-queries.md](dataview-queries.md) |
+| Dashboard santé du vault | Dataview → comptages globaux par type | [dataview-queries.md](dataview-queries.md) |
+| Entités sans access control documenté | Dataview → `#entity` sans `access_handler` | [dataview-queries.md](dataview-queries.md) |
+| Views sans filtre exposé documenté | Dataview → `#view` sans `exposed_filters` | [dataview-queries.md](dataview-queries.md) |
 | Tableau Entity Reference → Taxonomies | Dataview query | [dataview-queries.md](dataview-queries.md) |
+| Exporter les résultats Dataview en CSV | DataviewJS → export CSV | [dataview-queries.md](dataview-queries.md) |
+| Valider la cohérence des noms BEM | Dataview → cross-ref classes CSS | [dataview-queries.md](dataview-queries.md) |
+
+### Graphify et Visualisation
+
+| Besoin | Outil | Référence |
+|--------|-------|-----------|
 | Générer un knowledge graph interactif | skill `graphify` | [graphify-integration.md](graphify-integration.md) |
 | Visualiser le flux de données Config → Twig | Canvas Obsidian | [graphify-integration.md](graphify-integration.md) |
-| CI/CD — mise à jour automatique du vault | Script Python + .gitlab-ci.yml | [extraction.md](extraction.md) |
-| Vault Git — workflow équipe | .gitignore, merge conflicts | [vault-structure.md](vault-structure.md) |
+| Identifier les dépendances critiques | Graphify + filtres par type | [graphify-integration.md](graphify-integration.md) |
 
 ## Typage des Notes — Frontmatter Standard
 
